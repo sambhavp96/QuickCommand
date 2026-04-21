@@ -7,10 +7,8 @@ public class QuickCommandPlugin extends AbstractUIPlugin {
 
     public static final String PLUGIN_ID = "com.quickcommand";
 
-    // Singleton instance — set in start(), cleared in stop()
     private static QuickCommandPlugin instance;
 
-    // Shared services
     private ShellCommandRunner      runner;
     private CommandShortcodeRegistry registry;
     private ShortcodeStore          store;
@@ -25,7 +23,6 @@ public class QuickCommandPlugin extends AbstractUIPlugin {
         store    = new ShortcodeStore();
         parser   = new ShortcodeParser();
 
-        // Load persisted shortcodes; fall back to empty registry if anything goes wrong
         try {
             registry = store.load();
         } catch (Exception e) {
@@ -37,25 +34,15 @@ public class QuickCommandPlugin extends AbstractUIPlugin {
 
     @Override
     public void stop(BundleContext context) throws Exception {
-        // Persist the current registry before shutdown.
-        // IPreferenceStore.setValue() does not throw — changes are flushed automatically.
         store.save(registry);
 
         instance = null;
         super.stop(context);
     }
 
-    // --- Static accessor ---
-
-    /**
-     * Returns the singleton plugin instance. Will be null if the plugin
-     * has not been started yet (should not happen in normal use).
-     */
     public static QuickCommandPlugin getInstance() {
         return instance;
     }
-
-    // --- Service accessors ---
 
     public ShellCommandRunner getRunner() {
         return runner;
@@ -73,10 +60,6 @@ public class QuickCommandPlugin extends AbstractUIPlugin {
         return parser;
     }
 
-    /**
-     * Convenience factory: creates a fresh CommandDialogModel wired up
-     * with the plugin's shared services. Called by the dialog on open.
-     */
     public CommandDialogModel createDialogModel() {
         return new CommandDialogModel(runner, registry, parser);
     }
