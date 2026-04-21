@@ -1,10 +1,16 @@
 Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: QuickCommand
-Bundle-SymbolicName: QuickCommand
+Bundle-SymbolicName: QuickCommand; singleton:=true
 Bundle-Vendor: SambhavNova
 Bundle-Version: 1.0.0.qualifier
 Require-Bundle: org.eclipse.swt,
- org.eclipse.jface
+ org.eclipse.jface,
+ org.eclipse.ui;bundle-version="3.208.0",
+ org.eclipse.core.resources,
+ org.eclipse.core.runtime,
+ org.eclipse.core.commands
 Automatic-Module-Name: QuickCommand
 Bundle-RequiredExecutionEnvironment: JavaSE-25
+Bundle-Activator: QuickCommandPlugin
+Bundle-ActivationPolicy: lazy
