@@ -23,11 +23,13 @@ public class OpenQuickCommandHandler extends AbstractHandler {
 
             if (firstElement instanceof IResource) {
                 project = ((IResource) firstElement).getProject();
-            } else if (firstElement instanceof IAdaptable) {
+            }
+            else if (firstElement instanceof IAdaptable) {
                 IResource resource = ((IAdaptable) firstElement).getAdapter(IResource.class);
                 if (resource != null) {
                     project = resource.getProject();
-                } else {
+                }
+                else {
                     project = ((IAdaptable) firstElement).getAdapter(IProject.class);
                 }
             }

@@ -4,9 +4,7 @@ import java.util.Map;
 
 public class CommandShortcodeRegistry {
 
-
     private final Map<String, String> entries = new LinkedHashMap<>();
-
 
     public void register(String shortcode, String command) {
         if (shortcode == null || shortcode.isBlank()) {
@@ -19,13 +17,16 @@ public class CommandShortcodeRegistry {
     }
 
     public String resolve(String input) {
-        if (input == null) return null;
-        if (input.isBlank()) return input;
+        if (input == null)
+            return null;
+        if (input.isBlank())
+            return input;
         return entries.getOrDefault(input, input);
     }
 
     public void remove(String shortcode) {
-        if (shortcode == null) return;
+        if (shortcode == null)
+            return;
         entries.remove(shortcode);
     }
 

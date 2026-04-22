@@ -9,23 +9,24 @@ public class QuickCommandPlugin extends AbstractUIPlugin {
 
     private static QuickCommandPlugin instance;
 
-    private ShellCommandRunner      runner;
+    private ShellCommandRunner runner;
     private CommandShortcodeRegistry registry;
-    private ShortcodeStore          store;
-    private ShortcodeParser         parser;
+    private ShortcodeStore store;
+    private ShortcodeParser parser;
 
     @Override
     public void start(BundleContext context) throws Exception {
         super.start(context);
         instance = this;
 
-        runner   = new ShellCommandRunner();
-        store    = new ShortcodeStore();
-        parser   = new ShortcodeParser();
+        runner = new ShellCommandRunner();
+        store = new ShortcodeStore();
+        parser = new ShortcodeParser();
 
         try {
             registry = store.load();
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             getLog().log(new Status(IStatus.ERROR, PLUGIN_ID,
                     "Failed to load shortcodes from preferences, starting with empty registry.", e));
             registry = new CommandShortcodeRegistry();

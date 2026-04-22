@@ -18,8 +18,7 @@ public class ShellCommandRunner {
         try {
             Process process = builder.start();
 
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(process.getInputStream()))) {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     output.append(line).append("\n");
@@ -28,10 +27,11 @@ public class ShellCommandRunner {
 
             int exitCode = process.waitFor();
             if (exitCode != 0) {
-                
+
             }
 
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             System.out.println("Failed to start process: " + e.getMessage());
         }
 

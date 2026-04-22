@@ -1,59 +1,67 @@
-import java.util.Map;
-import java.util.prefs.BackingStoreException;
+import org.eclipse.jface.preference.IPreferenceStore;
 
-import org.eclipse.core.runtime.preferences.IEclipsePreferences;
-import org.eclipse.core.runtime.preferences.InstanceScope;
+import java.util.Map;
 
 public class ShortcodeStore {
 
-    private static final String PLUGIN_ID     = "com.quickcommand";
-    private static final String KEY_PREFIX    = "shortcode.";
+    private static final String INDEX_KEY = "shortcode.__index";
+    private static final String CMD_PREFIX = "shortcode.cmd.";
+    private static final String INDEX_SEP = ",";
 
-    public void save(CommandShortcodeRegistry registry) throws BackingStoreException {
-        IEclipsePreferences prefs = getPreferences();
+    public void save(CommandShortcodeRegistry registry) {
+        IPreferenceStore store = getStore();
+        Map<String, String> all = registry.getAll();
 
-        for (String key : prefs.keys()) {
-            if (key.startsWith(KEY_PREFIX)) {
-                prefs.remove(key);
-            }
+        String index = String.join(INDEX_SEP, all.keySet());
+        store.setValue(INDEX_KEY, index);
+
+        for (Map.Entry<String, String> entry : all.entrySet()) {
+            store.setValue(CMD_PREFIX + entry.getKey(), entry.getValue());
         }
-
-        for (Map.Entry<String, String> entry : registry.getAll().entrySet()) {
-            prefs.put(KEY_PREFIX + entry.getKey(), entry.getValue());
-        }
-
-        prefs.flush();
     }
 
-    public CommandShortcodeRegistry load() throws BackingStoreException {
-        IEclipsePreferences prefs = getPreferences();
+    public CommandShortcodeRegistry load() {
+        IPreferenceStore store = getStore();
         CommandShortcodeRegistry registry = new CommandShortcodeRegistry();
 
-        for (String key : prefs.keys()) {
-            if (key.startsWith(KEY_PREFIX)) {
-                String shortcode = key.substring(KEY_PREFIX.length());
-                String command   = prefs.get(key, null);
-                if (shortcode != null && !shortcode.isBlank()
-                        && command != null && !command.isBlank()) {
-                    registry.register(shortcode, command);
-                }
+        String index = store.getString(INDEX_KEY);
+        if (index == null || index.isBlank()) {
+            return registry; // nothing saved yet
+        }
+
+        for (String shortcode : index.split(INDEX_SEP)) {
+            shortcode = shortcode.trim();
+            if (shortcode.isBlank())
+                continue;
+
+            String command = store.getString(CMD_PREFIX + shortcode);
+            if (command != null && !command.isBlank()) {
+                registry.register(shortcode, command);
             }
         }
 
         return registry;
     }
 
-    public void clear() throws BackingStoreException {
-        IEclipsePreferences prefs = getPreferences();
-        for (String key : prefs.keys()) {
-            if (key.startsWith(KEY_PREFIX)) {
-                prefs.remove(key);
+    public void clear() {
+        IPreferenceStore store = getStore();
+
+        String index = store.getString(INDEX_KEY);
+        if (index != null && !index.isBlank()) {
+            for (String shortcode : index.split(INDEX_SEP)) {
+                shortcode = shortcode.trim();
+                if (!shortcode.isBlank()) {
+                    store.setToDefault(CMD_PREFIX + shortcode);
+                }
             }
         }
-        prefs.flush();
+
+        store.setToDefault(INDEX_KEY);
     }
 
-    private IEclipsePreferences getPreferences() {
-        return InstanceScope.INSTANCE.getNode(PLUGIN_ID);
+    // --- Private helpers ---
+
+    private IPreferenceStore getStore() {
+        return QuickCommandPlugin.getInstance().getPreferenceStore();
     }
 }

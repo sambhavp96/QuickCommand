@@ -15,27 +15,17 @@ import org.eclipse.swt.widgets.Text;
 
 public class QuickCommandDialog extends PopupDialog {
 
-    private static final int DIALOG_WIDTH  = 600;
+    private static final int DIALOG_WIDTH = 600;
     private static final int OUTPUT_HEIGHT = 200;
 
     private final CommandDialogModel model;
 
-    private Text  inputField;
-    private Text  outputArea;
+    private Text inputField;
+    private Text outputArea;
     private Label hintLabel;
 
     public QuickCommandDialog(Shell parent, CommandDialogModel model) {
-        super(
-            parent,
-            PopupDialog.INFOPOPUPRESIZE_SHELLSTYLE,
-            true,
-            true,
-            true,
-            false,
-            false,
-            null,
-            null
-        );
+        super(parent, PopupDialog.INFOPOPUPRESIZE_SHELLSTYLE, true, true, true, false, false, null, null);
         this.model = model;
     }
 
@@ -57,7 +47,6 @@ public class QuickCommandDialog extends PopupDialog {
         row.setLayout(new GridLayout(2, false));
         row.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 
-
         Label prompt = new Label(row, SWT.NONE);
         prompt.setText(">");
 
@@ -72,7 +61,8 @@ public class QuickCommandDialog extends PopupDialog {
             public void keyPressed(KeyEvent e) {
                 if (e.keyCode == SWT.CR || e.keyCode == SWT.KEYPAD_CR) {
                     onSubmit();
-                } else if (e.keyCode == SWT.ESC) {
+                }
+                else if (e.keyCode == SWT.ESC) {
                     close();
                 }
             }
@@ -92,67 +82,65 @@ public class QuickCommandDialog extends PopupDialog {
     }
 
     private void createOutputArea(Composite parent) {
-        outputArea = new Text(parent,
-                SWT.MULTI | SWT.READ_ONLY | SWT.V_SCROLL | SWT.H_SCROLL | SWT.BORDER);
+        outputArea = new Text(parent, SWT.MULTI | SWT.READ_ONLY | SWT.V_SCROLL | SWT.H_SCROLL | SWT.BORDER);
         GridData gd = new GridData(SWT.FILL, SWT.FILL, true, true);
         gd.heightHint = OUTPUT_HEIGHT;
         outputArea.setLayoutData(gd);
-
-        outputArea.setFont(
-            new org.eclipse.jface.resource.JFaceResources.getTextFont()
-        );
     }
 
     private void onInputChanged(String text) {
         model.setInput(text);
-        String preview = model.previewResolvedCommand();
-
-        if (!preview.equals(text) && !preview.isBlank()) {
-            hintLabel.setText("will run: " + preview);
-        } else {
-            hintLabel.setText("");
-        }
     }
 
-
     private void onSubmit() {
-        if (model.isRunning()) return;
+        if (model.isRunning())
+            return;
 
-        outputArea.setText("");
+        String text = inputField.getText().trim();
+        if (text.isEmpty()) {
+            return;
+        }
+
+        // Handle saving a shortcode: alias <shortcode>=<command>
+        if (text.startsWith("alias ")) {
+            String assignment = text.substring(6).trim();
+            int eqIndex = assignment.indexOf('=');
+            if (eqIndex > 0) {
+                String shortcode = assignment.substring(0, eqIndex).trim();
+                String command = assignment.substring(eqIndex + 1).trim();
+                if (!shortcode.isEmpty() && !command.isEmpty()) {
+                    QuickCommandPlugin.getInstance().getRegistry().register(shortcode, command);
+                    outputArea.setText("Saved shortcode: " + shortcode + " -> " + command);
+                    inputField.setText("");
+                    return;
+                }
+            }
+            outputArea.setText("Invalid alias syntax. Use: alias <shortcode>=<command>");
+            return;
+        }
+
+        outputArea.setText("Running...\n");
         inputField.setEnabled(false);
+        model.setRunning(true);
 
         Display display = getShell().getDisplay();
+        String commandToRun = QuickCommandPlugin.getInstance().getRegistry().resolve(text);
+        String workingDir = model.getWorkingDirectory();
 
-        model.resolveAndRun(new OutputCallback() {
-            @Override
-            public void onOutput(String line) {
-                display.asyncExec(() -> {
-                    if (!outputArea.isDisposed()) {
-                        outputArea.append(line + "\n");
-                    }
-                });
-            }
-
-            @Override
-            public void onComplete(int exitCode) {
-                display.asyncExec(() -> {
-                    if (!inputField.isDisposed()) {
-                        inputField.setEnabled(true);
-                        inputField.setFocus();
-
-                        String status = exitCode == 0
-                                ? "✓ Done (exit 0)"
-                                : "✗ Exited with code " + exitCode;
-                        hintLabel.setText(status);
-
-                        Color statusColor = exitCode == 0
-                                ? display.getSystemColor(SWT.COLOR_DARK_GREEN)
-                                : display.getSystemColor(SWT.COLOR_RED);
-                        hintLabel.setForeground(statusColor);
-                    }
-                });
-            }
-        });
+        new Thread(() -> {
+            String result = QuickCommandPlugin.getInstance().getRunner().run(commandToRun, workingDir);
+            display.asyncExec(() -> {
+                model.setRunning(false);
+                if (!outputArea.isDisposed()) {
+                    outputArea.setText(result);
+                }
+                if (!inputField.isDisposed()) {
+                    inputField.setText("");
+                    inputField.setEnabled(true);
+                    inputField.setFocus();
+                }
+            });
+        }).start();
     }
 
     @Override
@@ -163,7 +151,7 @@ public class QuickCommandDialog extends PopupDialog {
     @Override
     protected Point getInitialLocation(Point initialSize) {
         Shell parent = getParentShell();
-        Point parentLoc  = parent.getLocation();
+        Point parentLoc = parent.getLocation();
         Point parentSize = parent.getSize();
         int x = parentLoc.x + (parentSize.x - initialSize.x) / 2;
         int y = parentLoc.y + (parentSize.y / 4);
@@ -174,4 +162,5 @@ public class QuickCommandDialog extends PopupDialog {
     protected void setTabOrder(Composite composite) {
         inputField.setFocus();
     }
+
 }
