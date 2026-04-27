@@ -30,8 +30,7 @@ public class ShellCommandRunner {
 
             }
 
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             System.out.println("Failed to start process: " + e.getMessage());
         }
 
@@ -45,7 +44,15 @@ public class ShellCommandRunner {
     }
 
     private ProcessBuilder buildProcess(String command, String workingDirectory) {
-        ProcessBuilder builder = new ProcessBuilder("sh", "-c", command);
+        boolean isWindows = System.getProperty("os.name").toLowerCase().startsWith("windows");
+        ProcessBuilder builder;
+        if (isWindows) {
+            builder = new ProcessBuilder("cmd.exe", "/c", command);
+        } else {
+            builder = new ProcessBuilder("sh", "-c", command);
+        }
+
+        builder.redirectErrorStream(true);
 
         if (workingDirectory != null) {
             builder.directory(new File(workingDirectory));

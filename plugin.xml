@@ -26,7 +26,7 @@
          point="org.eclipse.ui.bindings">
       <key
             commandId="com.quickcommand.commands.openDialog"
-            contextId="org.eclipse.ui.contexts.window"
+            contextId="org.eclipse.ui.contexts.dialogAndWindow"
             schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"
             sequence="M1+M2+Q">
       </key>

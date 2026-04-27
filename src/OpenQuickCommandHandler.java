@@ -3,11 +3,15 @@ import org.eclipse.core.commands.ExecutionEvent;
 import org.eclipse.core.commands.ExecutionException;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.IAdaptable;
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.IStructuredSelection;
+import org.eclipse.ui.IEditorInput;
+import org.eclipse.ui.IEditorPart;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.handlers.HandlerUtil;
+import org.eclipse.swt.widgets.Shell;
 
 public class OpenQuickCommandHandler extends AbstractHandler {
 
@@ -23,13 +27,11 @@ public class OpenQuickCommandHandler extends AbstractHandler {
 
             if (firstElement instanceof IResource) {
                 project = ((IResource) firstElement).getProject();
-            }
-            else if (firstElement instanceof IAdaptable) {
+            } else if (firstElement instanceof IAdaptable) {
                 IResource resource = ((IAdaptable) firstElement).getAdapter(IResource.class);
                 if (resource != null) {
                     project = resource.getProject();
-                }
-                else {
+                } else {
                     project = ((IAdaptable) firstElement).getAdapter(IProject.class);
                 }
             }
@@ -37,6 +39,24 @@ public class OpenQuickCommandHandler extends AbstractHandler {
             if (project != null && project.getLocation() != null) {
                 workingDirectory = project.getLocation().toOSString();
             }
+        }
+
+        if (workingDirectory == null) {
+            IEditorPart editor = HandlerUtil.getActiveEditor(event);
+            if (editor != null) {
+                IEditorInput input = editor.getEditorInput();
+                if (input != null) {
+                    IResource resource = input.getAdapter(IResource.class);
+                    if (resource != null) {
+                        workingDirectory = resource.getProject().getLocation().toOSString();
+                    }
+                }
+            }
+        }
+
+        // Final Fallback: The workspace root directory.
+        if (workingDirectory == null) {
+            workingDirectory = ResourcesPlugin.getWorkspace().getRoot().getLocation().toOSString();
         }
 
         CommandDialogModel model = QuickCommandPlugin.getInstance().createDialogModel();
