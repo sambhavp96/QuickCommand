@@ -100,74 +100,88 @@ public class QuickCommandDialog extends PopupDialog {
     private void onInputChanged(String text) {
         model.setInput(text);
     }
-
+ 
     private void onSubmit() {
-        if (model.isRunning())
-            return;
-
+        if (model.isRunning()) return;
+ 
         String text = inputField.getText().trim();
-        if (text.isEmpty()) {
-            return;
-        }
-
-        // Handle saving a shortcode: alias <shortcode>=<command>
+        if (text.isEmpty()) return;
+ 
         if (text.startsWith("alias ")) {
-            String assignment = text.substring(6).trim();
-            int eqIndex = assignment.indexOf('=');
-            if (eqIndex > 0) {
-                String shortcode = assignment.substring(0, eqIndex).trim();
-                String command = assignment.substring(eqIndex + 1).trim();
-                if (!shortcode.isEmpty() && !command.isEmpty()) {
-                    QuickCommandPlugin.getInstance().getRegistry().register(shortcode, command);
-                    outputArea.setText("Saved shortcode: " + shortcode + " -> " + command);
-                    inputField.setText("");
-                    return;
-                }
-            }
+            handleAliasRegistration(text);
+        } else if (text.equals("aliases") || text.equals("alias")) {
+            handleListAliases();
+        } else {
+            handleRunCommand(text);
+        }
+    }
+ 
+    private void handleAliasRegistration(String text) {
+        String assignment = text.substring(6).trim();
+        int eqIndex = assignment.indexOf('=');
+ 
+        if (eqIndex <= 0) {
             outputArea.setText("Invalid alias syntax. Use: alias <shortcode>=<command>");
             return;
         }
-
-        if (text.equals("aliases") || text.equals("alias")) {
-            Map<String, String> allAliases = QuickCommandPlugin.getInstance().getRegistry().getAll();
-            StringBuilder sb = new StringBuilder();
-            sb.append("Registered Aliases:\n");
-            if (allAliases.isEmpty()) {
-                sb.append("  (No aliases registered yet.)\n");
-            } else {
-                for (Map.Entry<String, String> entry : allAliases.entrySet()) {
-                    sb.append("  ").append(entry.getKey()).append(" -> ").append(entry.getValue()).append("\n");
-                }
-            }
-            outputArea.setText(sb.toString());
-            inputField.setText("");
+ 
+        String shortcode = assignment.substring(0, eqIndex).trim();
+        String command = assignment.substring(eqIndex + 1).trim();
+ 
+        if (shortcode.isEmpty() || command.isEmpty()) {
+            outputArea.setText("Invalid alias syntax. Use: alias <shortcode>=<command>");
             return;
         }
-
+ 
+        QuickCommandPlugin.getInstance().getRegistry().register(shortcode, command);
+        outputArea.setText("Saved shortcode: " + shortcode + " -> " + command);
+        inputField.setText("");
+    }
+ 
+    private void handleListAliases() {
+        Map<String, String> allAliases = QuickCommandPlugin.getInstance().getRegistry().getAll();
+        StringBuilder sb = new StringBuilder();
+        sb.append("Registered Aliases:\n");
+ 
+        if (allAliases.isEmpty()) {
+            sb.append("  (No aliases registered yet.)\n");
+        } else {
+            for (Map.Entry<String, String> entry : allAliases.entrySet()) {
+                sb.append("  ").append(entry.getKey()).append(" -> ").append(entry.getValue()).append("\n");
+            }
+        }
+ 
+        outputArea.setText(sb.toString());
+        inputField.setText("");
+    }
+ 
+    private void handleRunCommand(String text) {
         outputArea.setText("Running...\n");
         inputField.setEnabled(false);
         model.setRunning(true);
-
+ 
         Display display = getShell().getDisplay();
         String commandToRun = QuickCommandPlugin.getInstance().getRegistry().resolve(text);
         String workingDir = model.getWorkingDirectory();
-
+ 
         new Thread(() -> {
             String result = QuickCommandPlugin.getInstance().getRunner().run(commandToRun, workingDir);
-            display.asyncExec(() -> {
-                model.setRunning(false);
-                if (!outputArea.isDisposed()) {
-                    outputArea.setText(result);
-                }
-                if (!inputField.isDisposed()) {
-                    inputField.setText("");
-                    inputField.setEnabled(true);
-                    inputField.setFocus();
-                }
-            });
+            display.asyncExec(() -> onCommandFinished(result));
         }).start();
     }
-
+ 
+    private void onCommandFinished(String result) {
+        model.setRunning(false);
+        if (!outputArea.isDisposed()) {
+            outputArea.setText(result);
+        }
+        if (!inputField.isDisposed()) {
+            inputField.setText("");
+            inputField.setEnabled(true);
+            inputField.setFocus();
+        }
+    }
+    
     @Override
     protected Point getInitialSize() {
         return new Point(DIALOG_WIDTH, OUTPUT_HEIGHT + 100);
