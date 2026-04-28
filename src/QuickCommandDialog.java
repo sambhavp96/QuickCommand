@@ -25,6 +25,7 @@ public class QuickCommandDialog extends PopupDialog {
     private Text inputField;
     private Text outputArea;
     private Label hintLabel;
+    private Label dirLabel;
 
     public QuickCommandDialog(Shell parent, CommandDialogModel model) {
         super(parent, PopupDialog.INFOPOPUPRESIZE_SHELLSTYLE, true, true, true, false, false, null, null);
@@ -84,6 +85,12 @@ public class QuickCommandDialog extends PopupDialog {
     }
 
     private void createOutputArea(Composite parent) {
+        dirLabel = new Label(parent, SWT.NONE);
+        dirLabel.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        String workingDir = model.getWorkingDirectory();
+        dirLabel.setText("Directory: " + (workingDir != null ? workingDir : "(unknown)"));
+        dirLabel.setForeground(parent.getDisplay().getSystemColor(SWT.COLOR_DARK_GRAY));
+
         outputArea = new Text(parent, SWT.MULTI | SWT.READ_ONLY | SWT.V_SCROLL | SWT.H_SCROLL | SWT.BORDER);
         GridData gd = new GridData(SWT.FILL, SWT.FILL, true, true);
         gd.heightHint = OUTPUT_HEIGHT;
