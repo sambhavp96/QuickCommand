@@ -13,6 +13,8 @@ import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
+import java.util.Map;
+
 public class QuickCommandDialog extends PopupDialog {
 
     private static final int DIALOG_WIDTH = 600;
@@ -116,6 +118,22 @@ public class QuickCommandDialog extends PopupDialog {
                 }
             }
             outputArea.setText("Invalid alias syntax. Use: alias <shortcode>=<command>");
+            return;
+        }
+
+        if (text.equals("aliases") || text.equals("alias")) {
+            Map<String, String> allAliases = QuickCommandPlugin.getInstance().getRegistry().getAll();
+            StringBuilder sb = new StringBuilder();
+            sb.append("Registered Aliases:\n");
+            if (allAliases.isEmpty()) {
+                sb.append("  (No aliases registered yet.)\n");
+            } else {
+                for (Map.Entry<String, String> entry : allAliases.entrySet()) {
+                    sb.append("  ").append(entry.getKey()).append(" -> ").append(entry.getValue()).append("\n");
+                }
+            }
+            outputArea.setText(sb.toString());
+            inputField.setText("");
             return;
         }
 
