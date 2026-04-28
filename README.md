@@ -6,6 +6,8 @@ The plugin will expose a floating command input dialog, triggered by a keyboard 
 
 The goal is to reduce context-switching during development by making the system terminal more accessible.
 
+Also to encourage fast development, the plugin will allow users to store shortcodes, that can replace repetetive commands.
+
 # How does it work
 
 So when you're working on eclipse, you press a shortcut key, and a quick dialog box appears. There you can type and run your command without switching to another tab, or even reaching for your mouse. This is meant for ease and quick development. Once you type your command you can press enter and view your output. Then, you can press another key to close it and get back immediately to working.
