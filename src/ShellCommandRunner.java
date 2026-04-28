@@ -25,11 +25,6 @@ public class ShellCommandRunner {
                 }
             }
 
-            int exitCode = process.waitFor();
-            if (exitCode != 0) {
-
-            }
-
         } catch (Exception e) {
             System.out.println("Failed to start process: " + e.getMessage());
         }
