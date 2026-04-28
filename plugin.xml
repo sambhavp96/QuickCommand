@@ -28,7 +28,7 @@
             commandId="com.quickcommand.commands.openDialog"
             contextId="org.eclipse.ui.contexts.window"
             schemeId="org.eclipse.ui.defaultAcceleratorConfiguration"
-            sequence="M1+8">
+            sequence="M1+M2+Q">
       </key>
    </extension>
 </plugin>
