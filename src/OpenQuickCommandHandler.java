@@ -17,56 +17,63 @@ public class OpenQuickCommandHandler extends AbstractHandler {
 
     @Override
     public Object execute(ExecutionEvent event) throws ExecutionException {
-        IWorkbenchWindow window = HandlerUtil.getActiveWorkbenchWindowChecked(event);
-        String workingDirectory = null;
+        try {
+            IWorkbenchWindow window = HandlerUtil.getActiveWorkbenchWindowChecked(event);
+            String workingDirectory = null;
 
-        ISelection selection = HandlerUtil.getCurrentSelection(event);
-        if (selection instanceof IStructuredSelection) {
-            Object firstElement = ((IStructuredSelection) selection).getFirstElement();
-            IProject project = null;
+            ISelection selection = HandlerUtil.getCurrentSelection(event);
+            if (selection instanceof IStructuredSelection) {
+                Object firstElement = ((IStructuredSelection) selection).getFirstElement();
+                IProject project = null;
 
-            if (firstElement instanceof IResource) {
-                project = ((IResource) firstElement).getProject();
-            } else if (firstElement instanceof IAdaptable) {
-                IResource resource = ((IAdaptable) firstElement).getAdapter(IResource.class);
-                if (resource != null) {
-                    project = resource.getProject();
-                } else {
-                    project = ((IAdaptable) firstElement).getAdapter(IProject.class);
+                if (firstElement instanceof IResource) {
+                    project = ((IResource) firstElement).getProject();
+                } else if (firstElement instanceof IAdaptable) {
+                    IResource resource = ((IAdaptable) firstElement).getAdapter(IResource.class);
+                    if (resource != null) {
+                        project = resource.getProject();
+                    } else {
+                        project = ((IAdaptable) firstElement).getAdapter(IProject.class);
+                    }
+                }
+
+                if (project != null && project.getLocation() != null) {
+                    workingDirectory = project.getLocation().toOSString();
                 }
             }
 
-            if (project != null && project.getLocation() != null) {
-                workingDirectory = project.getLocation().toOSString();
-            }
-        }
-
-        if (workingDirectory == null) {
-            IEditorPart editor = HandlerUtil.getActiveEditor(event);
-            if (editor != null) {
-                IEditorInput input = editor.getEditorInput();
-                if (input != null) {
-                    IResource resource = input.getAdapter(IResource.class);
-                    if (resource != null) {
-                        workingDirectory = resource.getProject().getLocation().toOSString();
+            if (workingDirectory == null) {
+                IEditorPart editor = HandlerUtil.getActiveEditor(event);
+                if (editor != null) {
+                    IEditorInput input = editor.getEditorInput();
+                    if (input != null) {
+                        IResource resource = input.getAdapter(IResource.class);
+                        if (resource != null) {
+                            workingDirectory = resource.getProject().getLocation().toOSString();
+                        }
                     }
                 }
             }
+
+            if (workingDirectory == null) {
+                workingDirectory = ResourcesPlugin.getWorkspace().getRoot().getLocation().toOSString();
+            }
+
+            CommandDialogModel model = QuickCommandPlugin.getInstance().createDialogModel();
+            if (workingDirectory != null) {
+                model.setWorkingDirectory(workingDirectory);
+            }
+
+            QuickCommandDialog dialog = new QuickCommandDialog(window.getShell(), model);
+            dialog.open();
+
+            return null;
+        } catch (Throwable t) {
+            Shell shell = HandlerUtil.getActiveShell(event);
+            if (shell != null) {
+                org.eclipse.jface.dialogs.MessageDialog.openError(shell, "QuickCommand Error", "Error executing: " + t.getMessage() + "\nType: " + t.getClass().getName());
+            }
+            throw new ExecutionException("Failed to open QuickCommand", t);
         }
-
-        // Final Fallback: The workspace root directory.
-        if (workingDirectory == null) {
-            workingDirectory = ResourcesPlugin.getWorkspace().getRoot().getLocation().toOSString();
-        }
-
-        CommandDialogModel model = QuickCommandPlugin.getInstance().createDialogModel();
-        if (workingDirectory != null) {
-            model.setWorkingDirectory(workingDirectory);
-        }
-
-        QuickCommandDialog dialog = new QuickCommandDialog(window.getShell(), model);
-        dialog.open();
-
-        return null;
     }
 }
