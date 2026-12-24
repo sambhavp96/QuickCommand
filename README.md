@@ -20,12 +20,6 @@ So when you're working on eclipse, you press a shortcut key, and a quick dialog 
 - View of list of shortcode registered
 - Shortcodes are persisted to Eclipse's preference store and survive IDE restarts
 
-## Deferred
-
-- Short code management: My original idea was to have a graphical interface to add/remove/view shortcode. Currently, add and view are limited to shortcode, while remove command doesn't exist.
-- Short code key selection: I planned to allow user to choose their shortcode through Settings/Preferences, however it is currently hardcoded to `Ctrl+8`
-- Plugin JAR deployment: The plugin works correctly when launched via *Run As → Eclipse Application* from within the Eclipse PDE environment. However, exporting it as a JAR and dropping it into an Eclipse installation's `plugins/` or `dropins/` folder does not result in the plugin being recognized or loaded.
-
 # Steps to Build the Project
 
 ## Build Script
@@ -55,7 +49,7 @@ No automated build script is included. The build is performed through the Eclips
  
 ## Does the artifact need to be installed?
  
-The JAR should theoretically go into the `dropins/` folder of the Eclipse installation, but this is currently a known issue (see below). Direct placement into `plugins/` followed by a `-clean` restart is the alternative to try. However, it isn't getting recognized by the Eclipse IDE.
+The JAR should go into the `dropins/` folder of the Eclipse installation. Direct placement into `plugins/` followed by a `-clean` restart is the alternative to try.
 
 ## How to Launch (that works)
  
@@ -78,9 +72,6 @@ The JAR should theoretically go into the `dropins/` folder of the Eclipse instal
 ## Issue #1 - Shortcodes with commas in their names break persistence
 **File:** `ShortcodeStore.java`  
 **Description:** Shortcode names are serialized into a comma-separated index string (`shortcode.__index`). If a shortcode name contains a comma, the index will misparse on load and that shortcode (and potentially others) will fail to restore after an IDE restart. There is no validation against commas in `CommandShortcodeRegistry.register()`.  
-
-## Issue #2 — Plugin JAR not recognized when dropped into Eclipse `plugins/` or `dropins/`
-Exporting the plugin as a JAR and placing it in an Eclipse installation's `plugins/` or `dropins/` folder does not result in it being loaded.
 
 # References
 
